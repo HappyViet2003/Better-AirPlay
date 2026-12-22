@@ -12,7 +12,8 @@ Stand 22.12.2026, von Hand geprüft mit dem [Simulator](#entwicklung) in zwei Em
 
 | Geprüft | Ergebnis |
 |---|---|
-| 1080p mit 60 fps, dazu 40 ms WLAN-Schwankung | 706 von 710 Bildabständen genau ein Takt des Bildschirms |
+| 1080p mit 60 fps bei schwankendem WLAN | über 99 % der Bilder exakt im Takt eingeplant |
+| 30 Minuten am Stück (Release-Version, Android 14) | 108.000 Bilder ohne Verlust, im Schnitt 60 fps, 0,2 % verspätet übersprungen, Speicher stabil |
 | Ton (AAC-ELD) | ohne Aussetzer, auch bei 10 % verlorenen Paketen. Versatz zum Bild laut App unter 5 ms (Android 11), ohne echtes Audiogerät bis 50 ms |
 | Verzögerung im Empfänger | rund 40 ms mit Puffer *Direkt*, 80 bis 145 ms mit *Ausgewogen* |
 | Verbinden, Trennen, Abbruch, sofort neu verbinden, Auflösungswechsel, Home-Taste, Pause | bestanden |
@@ -191,7 +192,11 @@ Die Version steht nirgends im Code, sie kommt beim Bauen aus dem letzten Tag `vX
 
 **Einmalig vorher:** `scripts/setup-signing.sh` erzeugt den Schlüssel in `~/.better-airplay` und hinterlegt ihn als GitHub-Secrets. Den Ordner danach sofort an einem zweiten Ort sichern: Ohne diesen Schlüssel lassen sich installierte Apps nie wieder aktualisieren. Sind nur die Secrets verloren, setzt `scripts/setup-signing.sh --upload-only` sie neu.
 
-Danach auf GitHub unter **Actions → Product CI → Run workflow** oder aus der Konsole:
+Das macht nur der Besitzer des Repos, ein einziges Mal. **Veröffentlichen kann danach jeder Collaborator mit Schreibrecht**, ohne den Schlüssel zu besitzen: Product CI signiert auf GitHub, damit passt jedes Update zur installierten App. Ein selbst gebautes APK ist anders signiert und lässt sich nicht über die veröffentlichte App installieren, dafür die alte vorher deinstallieren.
+
+Schreibrecht nur an Leute vergeben, denen du vertraust: Wer Workflows ändern darf, kommt technisch auch an die Secrets.
+
+Zum Veröffentlichen auf GitHub unter **Actions → Product CI → Run workflow** oder aus der Konsole:
 
 ```bash
 gh workflow run product.yml -f bump=patch -f notes="Neu: …; Behoben: …"
