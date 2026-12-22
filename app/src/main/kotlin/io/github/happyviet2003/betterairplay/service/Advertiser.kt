@@ -53,7 +53,9 @@ class Advertiser(context: Context) {
                     name != null
                 }
                 if (pending.isEmpty()) awaitCancellation()
-                if (round == RETRY_DELAYS_MS.size) onFailing()
+                // Ohne _raop findet der Mac den Fernseher trotzdem.
+                val hidden = pending.any { Advertisements.forConfig(config)[it].serviceType.startsWith("_airplay") }
+                if (round == RETRY_DELAYS_MS.size && hidden) onFailing()
                 delay(RETRY_DELAYS_MS.getOrElse(round++) { SLOW_RETRY_MS })
             }
         } finally {

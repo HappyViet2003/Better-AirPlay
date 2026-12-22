@@ -52,13 +52,13 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="2"
             android:textColor="@color/text"
-            android:textSize="56sp"
+            android:textSize="48sp"
             tools:text="Wohnzimmer" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
             <View
@@ -71,6 +71,7 @@
 
             <TextView
                 android:id="@+id/status"
+                android:accessibilityLiveRegion="polite"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -82,6 +83,7 @@
 
         <TextView
             android:id="@+id/error"
+            android:accessibilityLiveRegion="polite"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="28dp"
@@ -90,6 +92,53 @@
             android:textSize="18sp"
             android:visibility="gone"
             tools:text="@string/error_port_in_use" />
+
+        <LinearLayout
+            android:id="@+id/steps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout style="@style/Step">
+
+                <TextView
+                    style="@style/StepNumber"
+                    android:text="1"
+                    tools:ignore="HardcodedText" />
+
+                <TextView
+                    style="@style/StepText"
+                    android:text="@string/step_control_center" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Step">
+
+                <TextView
+                    style="@style/StepNumber"
+                    android:text="2"
+                    tools:ignore="HardcodedText" />
+
+                <TextView
+                    style="@style/StepText"
+                    android:text="@string/step_mirroring" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Step">
+
+                <TextView
+                    style="@style/StepNumber"
+                    android:text="3"
+                    tools:ignore="HardcodedText" />
+
+                <TextView
+                    android:id="@+id/step_name"
+                    style="@style/StepText"
+                    tools:text="@string/step_name" />
+            </LinearLayout>
+        </LinearLayout>
 
         <Space
             android:layout_width="match_parent"
@@ -124,6 +173,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/settings" />
+
+            <Button
+                android:id="@+id/help"
+                style="@style/Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/help" />
         </LinearLayout>
 
         <LinearLayout
@@ -164,6 +220,20 @@
         android:paddingVertical="12dp"
         android:textColor="@color/text"
         android:textSize="14sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/controls_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="@dimen/overscan_vertical"
+        android:background="@drawable/background_overlay"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="14dp"
+        android:text="@string/controls_hint"
+        android:textColor="@color/text"
+        android:textSize="18sp"
         android:visibility="gone" />
 
     <LinearLayout
@@ -216,6 +286,7 @@
 
         <TextView
             android:id="@+id/pin"
+            android:accessibilityLiveRegion="polite"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -223,5 +294,14 @@
             android:textColor="@color/text"
             android:textSize="120sp"
             tools:text="1 2 3 4" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/pin_cancel_hint"
+            android:textColor="@color/text_secondary"
+            android:textSize="18sp" />
     </LinearLayout>
 </FrameLayout>

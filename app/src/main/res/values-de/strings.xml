@@ -2,7 +2,10 @@
 <resources>
     <!-- Startseite -->
     <string name="status_starting">Startet …</string>
-    <string name="status_ready">Bereit. Auf dem Mac: Kontrollzentrum → Bildschirmsynchronisierung →&#160;%1$s</string>
+    <string name="status_ready">Bereit. So verbindest du deinen Mac:</string>
+    <string name="step_control_center">Klicke auf dem Mac oben rechts auf das Kontrollzentrum.</string>
+    <string name="step_mirroring">Klicke auf „Bildschirmsynchronisierung“.</string>
+    <string name="step_name">Wähle „%1$s“.</string>
     <string name="status_connected">Verbunden mit %1$s</string>
     <string name="status_audio">Spielt Ton von %1$s</string>
     <string name="status_no_network">Kein Netz. Verbinde den Fernseher mit demselben WLAN wie deinen Mac.</string>
@@ -20,7 +23,25 @@
     <string name="settings">Einstellungen</string>
     <string name="pin_hint">Gib diesen Code auf deinem Mac ein</string>
 
+    <string name="pin_cancel_hint">Abbrechen mit der Zurück-Taste</string>
+    <string name="error_pin_wrong">Falscher Code. Wähle den Fernseher auf dem Mac noch einmal aus, dann kommt ein neuer.</string>
+    <string name="error_pin_locked">Zu viele falsche Codes. Starte den Fernseher neu, dann erscheint wieder ein Code.</string>
+
+    <!-- Hilfe -->
+    <string name="help">Hilfe</string>
+    <string name="help_not_found">Mac findet TV nicht</string>
+    <string name="help_not_found_text">• Mac und Fernseher müssen im selben Netz sein. Dieser Fernseher: %1$s\n\n• Schalte ein VPN auf dem Mac und auf dem Fernseher zum Testen aus.\n\n• Ein Gäste-WLAN trennt Geräte voneinander. Nutze auf beiden das normale WLAN.\n\n• Hilft das nicht, starte erst den Fernseher und dann den Router neu.</string>
+    <string name="help_stutter">Bild ruckelt</string>
+    <string name="help_stutter_text">• Stelle in den Einstellungen den Puffer auf „Flüssig“.\n\n• Stelle die Auflösung auf 1280 × 720.\n\n• Verbinde Mac und Fernseher mit dem 5-GHz-WLAN oder den Fernseher per Kabel.\n\nÄnderungen gelten ab der nächsten Verbindung.</string>
+    <string name="help_aborts">Verbindung bricht ab</string>
+    <string name="help_aborts_text">• Öffne auf dem Mac Systemeinstellungen → Netzwerk → Firewall → Optionen. „Alle eingehenden Verbindungen blockieren“ muss aus sein.\n\n• Es kann immer nur ein Mac übertragen. Trenne zuerst den anderen.\n\n• Erscheint kein Code mehr, wurde er zu oft falsch eingegeben. Starte dann den Fernseher neu.</string>
+    <string name="help_no_picture">Kein Bild</string>
+    <string name="help_no_picture_text">• Netflix, Apple TV+ und andere geschützte Videos bleiben schwarz. Der Mac gibt dafür kein Bild heraus.\n\n• Trenne die Verbindung und wähle den Fernseher auf dem Mac noch einmal aus.\n\n• Ist gerade eine andere App offen, öffne Better AirPlay. Von selbst erscheint das Bild nur mit der Freigabe unter Einstellungen → Nach vorne holen.</string>
+    <string name="help_quit">Beenden</string>
+    <string name="help_quit_text">• Übertragung beenden: OK auf der Fernbedienung drücken und „Trennen“ wählen oder den Fernseher auf dem Mac noch einmal anklicken.\n\n• Du kannst die App jederzeit verlassen. Der Fernseher bleibt im Hintergrund für deinen Mac bereit.\n\n• Soll er das nicht, schalte in den Einstellungen „Automatisch starten“ aus und starte den Fernseher neu.</string>
+
     <!-- Übertragung -->
+    <string name="controls_hint">OK drücken: Trennen und Statistik</string>
     <string name="disconnect">Trennen</string>
     <string name="stats_show">Statistik einblenden</string>
     <string name="stats_hide">Statistik ausblenden</string>
@@ -33,6 +54,7 @@
     <string name="hint_open_app">Dein Mac sendet ein Bild. Öffne Better AirPlay, um es zu sehen.</string>
 
     <!-- Einstellungen -->
+    <string name="applies_next_time">Gilt ab der nächsten Verbindung.</string>
     <string name="section_receiver">Empfänger</string>
     <string name="section_media">Bild und Ton</string>
     <string name="section_app">App</string>
@@ -56,6 +78,7 @@
     <string name="setting_pin_summary">Neue Geräte müssen einen Code vom Fernseher eingeben.</string>
     <string name="setting_forget">Gekoppelte Geräte vergessen</string>
     <string name="setting_forget_summary">Sie müssen beim nächsten Mal wieder einen Code eingeben.</string>
+    <string name="setting_forget_none">Bisher ist kein Gerät gekoppelt.</string>
     <string name="forget_question">Alle gekoppelten Geräte müssen beim nächsten Mal wieder einen Code eingeben.</string>
     <string name="forget">Vergessen</string>
     <string name="setting_buffer">Puffer</string>

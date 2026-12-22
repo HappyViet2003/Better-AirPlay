@@ -14,4 +14,7 @@ data class AppSettings(
     val pinRequired: Boolean = false,
     val bufferMode: BufferMode = BufferMode.BALANCED,
     val showStats: Boolean = false,
-)
+) {
+    /** Autostart und Statistik betreffen den laufenden Empfänger nicht, alles andere gilt erst nach seinem Neustart. */
+    fun sameReceiver(other: AppSettings) = copy(startOnBoot = other.startOnBoot, showStats = other.showStats) == other
+}

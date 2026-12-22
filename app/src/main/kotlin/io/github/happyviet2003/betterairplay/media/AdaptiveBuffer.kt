@@ -42,6 +42,12 @@ internal class AdaptiveBuffer(private val clock: PlayoutClock) {
         }
     }
 
+    /** Gibt den eigenen Zuschlag zurück: Die Uhr gehört zur Sitzung und überlebt diesen Bildstrom. */
+    fun release() {
+        clock.addBuffer(-addedNs)
+        addedNs = 0
+    }
+
     private fun change(deltaNs: Long, nowNs: Long) {
         addedNs += deltaNs
         lastChangeNs = nowNs

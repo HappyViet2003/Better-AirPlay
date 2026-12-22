@@ -66,7 +66,9 @@ Wer prüfen möchte, ob der Download vollständig ist, lädt `Better-AirPlay.apk
 1. **Better AirPlay** auf dem Fire TV öffnen.
 2. Am Mac im **Kontrollzentrum** auf **Bildschirmsynchronisierung** klicken und den Fernseher auswählen.
 3. Fragt der Mac nach einem Code, die vier Ziffern vom Fernseher eintippen.
-4. Beenden: am Mac denselben Eintrag noch einmal anklicken.
+4. Beenden: am Mac denselben Eintrag noch einmal anklicken oder auf der Fernbedienung OK drücken und **Trennen** wählen.
+
+Dieselben Schritte stehen auf der Startseite der App, Lösungen für die häufigsten Probleme unter **Hilfe**.
 
 Ob der Mac den Schreibtisch synchronisiert oder erweitert, stellst du in macOS unter *Systemeinstellungen → Displays* ein.
 
@@ -84,7 +86,7 @@ Ob der Mac den Schreibtisch synchronisiert oder erweitert, stellst du in macOS u
 | Ton am Fernseher | Ausgeschaltet läuft nur das Bild. |
 | Statistik | Blendet Messwerte über dem Bild ein, siehe [Es ruckelt](#es-ruckelt). |
 
-Während der Übertragung blendet die Zurück-Taste eine Leiste zum Trennen und für die Statistik ein.
+Änderungen gelten ab der nächsten Verbindung. Während der Übertragung blendet OK oder die Zurück-Taste eine Leiste zum Trennen und für die Statistik ein, nach zehn Sekunden verschwindet sie wieder. Solange ein Code zu sehen ist, bricht die Zurück-Taste die Kopplung ab.
 
 ### Nach vorne holen
 
@@ -123,7 +125,7 @@ Beim ersten Mal braucht Better AirPlay dafür selbst die Erlaubnis unter *Entwic
 ### Die Verbindung bricht ab oder kommt nicht zustande
 
 - **macOS-Firewall:** Unter *Systemeinstellungen → Netzwerk → Firewall → Optionen* sollte „Alle eingehenden Verbindungen blockieren“ aus sein. Der Fernseher schickt dem Mac laufend Anfragen zum Uhrenabgleich, und ohne sie bricht der Mac ab.
-- **Code gesperrt:** Nach zehn falschen Eingaben nimmt die App keinen Code mehr an, bis sie neu startet.
+- **Code gesperrt:** Nach zehn falschen Eingaben nimmt die App keinen Code mehr an, bis der Fernseher neu startet. Die Startseite weist darauf hin.
 
 ### Es ruckelt
 
@@ -293,6 +295,11 @@ Anpassen statt blind kopieren und in übernommene Dateien diese Zeile oben einf�
 Fertig ist es, wenn die CI mit allen Ebenen und dem 90-%-Gate grün ist, ein absichtlich eingebauter Fehler je Ebene auffällt
 und der Abschnitt "TODO: Tests" in der README durch eine kurze Beschreibung der Teststrategie ersetzt ist.
 ```
+
+## Mitwirkende
+
+- [HappyViet2003](https://github.com/HappyViet2003): Idee, Entwicklung und Veröffentlichung
+- [cookiegeschmack](https://github.com/cookiegeschmack): Bedienung, Hilfe und Fehlerbehebungen
 
 ## Lizenz und Herkunft
 
