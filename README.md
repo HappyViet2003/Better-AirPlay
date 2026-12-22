@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.svg" alt="Better-AirPlay" width="480">
+</p>
+
 # Better-AirPlay
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
