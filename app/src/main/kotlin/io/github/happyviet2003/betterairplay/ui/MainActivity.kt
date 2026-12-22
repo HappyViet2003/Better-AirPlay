@@ -41,6 +41,7 @@ import kotlin.math.abs
  */
 class MainActivity : AppCompatActivity() {
     private val video by lazy { findViewById<VideoSurfaceView>(R.id.video) }
+    private val stillPicture by lazy { StillPicture(video, findViewById(R.id.still_picture)) }
     private val home by lazy { findViewById<View>(R.id.home) }
     private val homeDisconnect by lazy { findViewById<Button>(R.id.home_disconnect) }
     private val settingsButton by lazy { findViewById<Button>(R.id.settings) }
@@ -94,7 +95,13 @@ class MainActivity : AppCompatActivity() {
             launch { VideoDisplay.size.collect { video.videoSize = it } }
             launch { combine(ReceiverState.stats, SettingsStore.settings, ::Pair).collect { (stats, settings) -> renderStats(stats, settings.showStats) } }
             launch { returnToPreviousApp() }
+            launch { showStillPicture() }
         }
+    }
+
+    override fun onPause() {
+        if (streaming) stillPicture.capture()
+        super.onPause()
     }
 
     override fun onStop() {
@@ -107,6 +114,12 @@ class MainActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) hideSystemBars()
+    }
+
+    private suspend fun showStillPicture() {
+        ReceiverState.status.map { it.videoActive }.distinctUntilChanged().collectLatest { active ->
+            if (active) stillPicture.showUntilNextFrame() else stillPicture.forget()
+        }
     }
 
     private suspend fun returnToPreviousApp() {

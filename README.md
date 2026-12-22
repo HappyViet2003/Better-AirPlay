@@ -111,7 +111,7 @@ Beim ersten Mal braucht Better AirPlay dafür selbst die Erlaubnis unter *Entwic
 
 ## Wenn etwas nicht klappt
 
-**Bekannte Grenzen:** Kehrst du mit der Home-Taste zurück, während das Bild am Mac stillsteht, bleibt der Fernseher bis zur nächsten Änderung schwarz, eine Mausbewegung genügt. 1440p zeigt der Fire TV nur, wenn sein Decoder das schafft.
+**Bekannte Grenze:** 1440p zeigt der Fire TV nur, wenn sein Decoder das schafft.
 
 ### Der Fernseher erscheint nicht am Mac
 
