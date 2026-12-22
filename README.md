@@ -296,6 +296,11 @@ Fertig ist es, wenn die CI mit allen Ebenen und dem 90-%-Gate grün ist, ein abs
 und der Abschnitt "TODO: Tests" in der README durch eine kurze Beschreibung der Teststrategie ersetzt ist.
 ```
 
+## Mitwirkende
+
+- [HappyViet2003](https://github.com/HappyViet2003): Idee, Entwicklung und Veröffentlichung
+- [cookiegeschmack](https://github.com/cookiegeschmack): Bedienung, Hilfe und Fehlerbehebungen
+
 ## Lizenz und Herkunft
 
 Better-AirPlay steht unter der [GPL-3.0](LICENSE). Teile stammen aus [PhairPlay](https://github.com/mazer666/PhairPlay) (Apache-2.0), der Code für FairPlay aus [RPiPlay](https://github.com/FD-/RPiPlay) (GPL-3.0). Alle Quellen und Lizenzen stehen in [NOTICE](NOTICE).
