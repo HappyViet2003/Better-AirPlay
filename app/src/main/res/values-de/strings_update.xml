@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Stand für Startseite und Einstellungen -->
+    <string name="update_status_checking">Suche nach Updates …</string>
+    <string name="update_status_current">Version %1$s ist aktuell.</string>
+    <string name="update_status_available">Version %1$s ist verfügbar.</string>
+    <string name="update_status_skipped">Version %1$s wurde übersprungen.</string>
+    <string name="update_status_downloading">Update wird geladen: %1$d %%</string>
+    <string name="update_status_installing">Update wird installiert …</string>
+
+    <!-- Dialog -->
+    <string name="update_title_available">Update verfügbar</string>
+    <string name="update_versions">Neu: %1$s, installiert: %2$s</string>
+    <string name="update_title_downloading">Version %1$s wird geladen</string>
+    <string name="update_title_installing">Version %1$s wird installiert</string>
+    <string name="update_installing_hint">Falls der Fernseher nachfragt, bestätige bitte das Update. Better AirPlay schließt sich, während es ersetzt wird.</string>
+    <string name="update_title_failed">Das Update hat nicht geklappt</string>
+    <string name="update_title_not_applied">Update nicht übernommen</string>
+    <string name="update_not_applied">Version %1$s wurde geladen, installiert ist aber weiterhin Version %2$s. Du kannst das Update erneut versuchen.</string>
+    <string name="update_title_permission">Installation einmalig erlauben</string>
+    <string name="update_permission">Better AirPlay braucht die Erlaubnis, sein eigenes Update zu installieren.\n\nAuf dem Fire TV: Einstellungen → Mein Fire TV → Entwickleroptionen → Unbekannte Apps installieren → Better AirPlay einschalten. Auf anderen Geräten den Schalter auf der nächsten Seite einschalten.\n\nKomm danach hierher zurück, dann geht das Update weiter.</string>
+    <string name="update_title_manual">Update von Hand</string>
+    <string name="update_manual">1. Installiere die App „Downloader“ aus dem App-Store und öffne sie.\n2. Gib diese Adresse ein:\n%1$s\n3. Wähle Better-AirPlay.apk und bestätige die Installation.\n\nDeine Einstellungen bleiben erhalten.</string>
+    <string name="update_title_whats_new">Neu in Version %1$s</string>
+    <string name="update_whats_new_loading">Notizen werden geladen …</string>
+    <string name="update_whats_new_empty">Zu dieser Version gibt es keine Notizen.</string>
+    <string name="update_whats_new_failed">Die Notizen konnten nicht geladen werden. %1$s</string>
+
+    <!-- Knöpfe -->
+    <string name="update_button_install">Jetzt aktualisieren &amp; neu starten</string>
+    <string name="update_button_later">Später</string>
+    <string name="update_button_skip">Version überspringen</string>
+    <string name="update_button_cancel">Abbrechen</string>
+    <string name="update_button_retry">Erneut versuchen</string>
+    <string name="update_button_settings">Einstellungen öffnen</string>
+    <string name="update_button_manual">Von Hand aktualisieren</string>
+    <string name="update_button_ok">OK</string>
+
+    <!-- Fehler -->
+    <string name="update_problem_offline">GitHub ist nicht erreichbar. Bitte prüfe die Internetverbindung.</string>
+    <string name="update_problem_timeout">GitHub antwortet nicht. Bitte versuche es später erneut.</string>
+    <string name="update_problem_rate_limited">GitHub nimmt aus diesem Netz gerade keine weiteren Anfragen an. Better AirPlay versucht es später erneut.</string>
+    <string name="update_problem_server">GitHub meldet einen Fehler (%1$s).</string>
+    <string name="update_problem_bad_release">Das neueste Release ist unvollständig. Vielleicht wird es gerade noch hochgeladen.</string>
+    <string name="update_problem_insecure">Der Download führte zu einer unsicheren Adresse und wurde gestoppt.</string>
+    <string name="update_problem_too_large">Die geladene Datei ist unerwartet groß und wurde verworfen.</string>
+    <string name="update_problem_no_space">Der freie Speicher reicht nicht. Bitte entferne nicht benötigte Apps und versuche es erneut.</string>
+    <string name="update_problem_checksum">Die Prüfsumme der geladenen Datei stimmt nicht. Das Update wurde verworfen.</string>
+    <string name="update_problem_cancelled">Die Installation wurde abgebrochen.</string>
+    <string name="update_problem_bad_apk">Die geladene Datei ist keine gültige App. Das Update wurde verworfen.</string>
+    <string name="update_problem_wrong_package">Die geladene Datei gehört zu einer anderen App. Das Update wurde verworfen.</string>
+    <string name="update_problem_not_newer">Die geladene App ist nicht neuer als die installierte.</string>
+    <string name="update_problem_wrong_signature">Die neue Version ist anders signiert als die installierte und wurde nicht installiert. Falls du eine Testversion nutzt, deinstalliere sie und installiere die neue Version von Hand.</string>
+    <string name="update_problem_blocked">Das Gerät hat die Installation blockiert. Bitte erlaube in den Einstellungen die Installation unbekannter Apps.</string>
+    <string name="update_problem_conflict">Die neue Version verträgt sich nicht mit der installierten. Falls das wieder passiert, deinstalliere Better AirPlay und installiere es von Hand.</string>
+    <string name="update_problem_incompatible">Die neue Version läuft nicht auf diesem Gerät.</string>
+    <string name="update_problem_install">Das System konnte das Update nicht installieren.</string>
+</resources>

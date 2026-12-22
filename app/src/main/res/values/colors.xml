@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#0D121B</color>
+    <color name="panel">#1B2230</color>
+    <color name="button">#2C3648</color>
+    <color name="accent">#6EA8FE</color>
+    <color name="text">#F2F5FA</color>
+    <color name="text_secondary">#B4BFD0</color>
+    <color name="text_on_accent">#10151F</color>
+    <color name="ready">#5BD68A</color>
+    <color name="waiting">#F5C451</color>
+    <color name="error">#FF8A80</color>
+    <color name="overlay">#CC0D121B</color>
+    <color name="focus_highlight">#526EA8FE</color>
+    <color name="icon_background">#13203A</color>
+</resources>

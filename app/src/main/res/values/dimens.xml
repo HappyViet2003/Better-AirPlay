@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 5 % von 960 x 540 dp: Manche Fernseher schneiden den Rand ab. -->
+    <dimen name="overscan_horizontal">48dp</dimen>
+    <dimen name="overscan_vertical">27dp</dimen>
+    <dimen name="dialog_margin">24dp</dimen>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:networkSecurityConfig="@xml/update_debug_network">
+
+        <!-- Läuft vor Application.onCreate, damit Updates.init schon die Testwerte sieht. -->
+        <provider
+            android:name=".update.DebugUpdateProvider"
+            android:authorities="${applicationId}.update-debug"
+            android:exported="false" />
+
+        <!-- Die Berechtigung DUMP hat nur die adb-Shell, andere Apps auf dem Gerät kommen nicht heran. -->
+        <receiver
+            android:name=".update.DebugUpdateReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

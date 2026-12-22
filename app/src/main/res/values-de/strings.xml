@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Startseite -->
+    <string name="status_starting">Startet …</string>
+    <string name="status_ready">Bereit. Auf dem Mac: Kontrollzentrum → Bildschirmsynchronisierung →&#160;%1$s</string>
+    <string name="status_connected">Verbunden mit %1$s</string>
+    <string name="status_audio">Spielt Ton von %1$s</string>
+    <string name="status_no_network">Kein Netz. Verbinde den Fernseher mit demselben WLAN wie deinen Mac.</string>
+    <string name="status_not_ready">Der Empfänger ist noch nicht bereit.</string>
+    <string name="error_port_in_use">Port %1$d ist belegt. Beende andere AirPlay-Apps auf diesem Fernseher. Better AirPlay versucht es weiter.</string>
+    <string name="error_stream">Die Übertragung hat nicht geklappt. Versuche es auf dem Mac noch einmal.</string>
+    <string name="error_not_visible">Dein Mac findet diesen Fernseher noch nicht. Better AirPlay versucht es weiter. Oft hilft ein Neustart des Fernsehers.</string>
+    <string name="network">%1$s · %2$s</string>
+    <string name="network_none">Nicht verbunden</string>
+    <string name="network_wifi">WLAN</string>
+    <string name="network_ethernet">Kabel</string>
+    <string name="network_other">Netzwerk</string>
+    <string name="version">Version %1$s</string>
+    <string name="update_available">Update auf Version %1$s</string>
+    <string name="settings">Einstellungen</string>
+    <string name="pin_hint">Gib diesen Code auf deinem Mac ein</string>
+
+    <!-- Übertragung -->
+    <string name="disconnect">Trennen</string>
+    <string name="stats_show">Statistik einblenden</string>
+    <string name="stats_hide">Statistik ausblenden</string>
+    <string name="stats_overlay">Empfangen %1$d fps, angezeigt %2$d fps\n%3$d × %4$d, %5$.1f Mbit/s, Bildschirm %6$.0f Hz\nDekodieren %7$.1f ms, Latenz %8$.0f ms, Ton-Versatz %9$.0f ms\nVerworfen %10$d, übersprungen %11$d, verlorene Tonpakete %12$d\n%13$s</string>
+
+    <!-- Benachrichtigungen -->
+    <string name="channel_ongoing">Empfänger</string>
+    <string name="channel_hint">Ankommendes Bild</string>
+    <string name="notification_ready">Bereit als „%1$s“</string>
+    <string name="hint_open_app">Dein Mac sendet ein Bild. Öffne Better AirPlay, um es zu sehen.</string>
+
+    <!-- Einstellungen -->
+    <string name="section_receiver">Empfänger</string>
+    <string name="section_media">Bild und Ton</string>
+    <string name="section_app">App</string>
+    <string name="on">Ein</string>
+    <string name="off">Aus</string>
+    <string name="save">Speichern</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="close">Schließen</string>
+    <string name="setting_name">Name</string>
+    <string name="setting_name_summary">So heißt der Fernseher auf deinem Mac.</string>
+    <string name="setting_boot">Automatisch starten</string>
+    <string name="setting_boot_summary">Der Fernseher ist gleich nach dem Einschalten bereit.</string>
+    <string name="setting_front">Nach vorne holen</string>
+    <string name="setting_front_summary">Das Bild erscheint von selbst, auch wenn eine andere App offen ist.</string>
+    <string name="allowed">Erlaubt</string>
+    <string name="not_allowed">Nicht erlaubt</string>
+    <string name="front_explanation">Dafür braucht Better AirPlay die Freigabe „Über anderen Apps einblenden“. Manche Fernseher haben dafür eine Seite in den Einstellungen.\n\nFehlt die Seite, wie bei vielen Fire-TV-Geräten, führe einmal diesen Befehl auf dem Mac aus:\n\n%1$s</string>
+    <string name="front_no_page">Dieser Fernseher hat keine Seite für die Freigabe. Nutze bitte den adb-Befehl.</string>
+    <string name="open_system_settings">Einstellungsseite öffnen</string>
+    <string name="setting_pin">Code verlangen</string>
+    <string name="setting_pin_summary">Neue Geräte müssen einen Code vom Fernseher eingeben.</string>
+    <string name="setting_forget">Gekoppelte Geräte vergessen</string>
+    <string name="setting_forget_summary">Sie müssen beim nächsten Mal wieder einen Code eingeben.</string>
+    <string name="forget_question">Alle gekoppelten Geräte müssen beim nächsten Mal wieder einen Code eingeben.</string>
+    <string name="forget">Vergessen</string>
+    <string name="setting_buffer">Puffer</string>
+    <string name="buffer_direct">Direkt</string>
+    <string name="buffer_direct_summary">Kleinste Verzögerung für Maus und Präsentationen. Bei schwachem WLAN kann es ruckeln.</string>
+    <string name="buffer_balanced">Ausgewogen</string>
+    <string name="buffer_balanced_summary">Flüssig bei normalem WLAN, die Verzögerung fällt kaum auf.</string>
+    <string name="buffer_smooth">Flüssig</string>
+    <string name="buffer_smooth_summary">Am besten für Videos und schwaches WLAN. Die Maus reagiert etwas später.</string>
+    <string name="setting_resolution">Auflösung</string>
+    <string name="resolution_hd_summary">Für schwaches WLAN oder ältere TV-Sticks.</string>
+    <string name="resolution_full_hd_summary">Passt für die meisten Fernseher.</string>
+    <string name="resolution_qhd_summary">Schärfer auf 4K-Fernsehern, braucht ein schnelles Gerät und gutes WLAN.</string>
+    <string name="setting_fps">Bildrate</string>
+    <string name="fps">%1$d fps</string>
+    <string name="setting_fps_30">Braucht weniger WLAN, Bewegungen sind aber weniger flüssig.</string>
+    <string name="setting_fps_60">Flüssige Bewegungen.</string>
+    <string name="setting_audio">Ton am Fernseher</string>
+    <string name="setting_audio_summary">Ausgeschaltet läuft nur das Bild.</string>
+    <string name="setting_stats">Statistik</string>
+    <string name="setting_stats_summary">Zeigt Bildrate, Verzögerung und Datenrate über dem Bild.</string>
+    <string name="setting_updates">Nach Updates suchen</string>
+    <string name="setting_whats_new">Was ist neu</string>
+    <string name="setting_licenses">Lizenzen</string>
+    <string name="setting_licenses_summary">Hinweise und vollständige Lizenztexte</string>
+    <string name="licenses_notice">Hinweise</string>
+</resources>

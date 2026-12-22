@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jar binary
+*.png binary
+*.bapv binary
+*.bapa binary
+*.bat text eol=crlf

@@ -1,0 +1,83 @@
+Better-AirPlay
+Copyright (C) 2026 HappyViet2003
+
+Better-AirPlay ist freie Software unter der GNU General Public License, Version 3 (siehe LICENSE).
+Es wird ohne jede Gewährleistung bereitgestellt.
+
+Better-AirPlay ist kein Produkt von Apple und steht in keiner Verbindung zu Apple oder Amazon.
+AirPlay, Mac und macOS sind Marken von Apple Inc., Fire TV ist eine Marke von Amazon.com, Inc. oder verbundenen Unternehmen.
+
+
+Übernommener Code
+-----------------
+
+PhairPlay
+  https://github.com/mazer666/PhairPlay
+  Copyright 2026 PhairPlay Contributors
+  Apache License 2.0 (docs/licenses/Apache-2.0.txt)
+  Teile des AirPlay-Empfängers beruhen auf PhairPlay und wurden stark verändert.
+  Die betroffenen Dateien tragen einen entsprechenden Hinweis in der ersten Zeile.
+
+playfair aus RPiPlay
+  https://github.com/FD-/RPiPlay
+  Ursprünglich von EstebanKubata (https://github.com/EstebanKubata/playfair)
+  GNU General Public License, Version 3 (LICENSE)
+  Entschlüsselt den Sitzungsschlüssel der Bildschirmsynchronisierung (app/src/main/cpp/playfair).
+  Wegen dieses Teils steht Better-AirPlay als Ganzes unter der GPL-3.0.
+
+Apple Lossless Audio Codec (ALAC)
+  https://github.com/macosforge/alac
+  Copyright (c) 2011 Apple Inc. All rights reserved.
+  Apache License 2.0 (docs/licenses/Apache-2.0.txt)
+
+Inter (Schrift)
+  https://github.com/rsms/inter
+  Copyright The Inter Project Authors
+  SIL Open Font License 1.1
+  Nur der Schriftzug im Banner ist daraus als Pfad gezeichnet, eine Schriftdatei liegt nicht bei.
+
+
+Verwendete Bibliotheken
+-----------------------
+
+dd-plist
+  https://github.com/3breadt/dd-plist
+  Copyright (C) 2016 Daniel Dreibrodt
+  MIT-Lizenz (Text unten)
+
+Bouncy Castle
+  https://www.bouncycastle.org
+  Copyright (c) 2000-2023 The Legion of the Bouncy Castle Inc.
+  MIT-Lizenz (Text unten)
+
+AndroidX
+  https://developer.android.com/jetpack/androidx
+  Copyright The Android Open Source Project
+  Apache License 2.0 (docs/licenses/Apache-2.0.txt)
+
+Kotlin und kotlinx.coroutines
+  https://kotlinlang.org
+  Copyright JetBrains s.r.o. and contributors
+  Apache License 2.0 (docs/licenses/Apache-2.0.txt)
+
+
+MIT-Lizenz (dd-plist, Bouncy Castle)
+------------------------------------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
