@@ -19,7 +19,7 @@
     <style name="UpdateButton">
         <item name="android:background">@drawable/update_button</item>
         <item name="android:textColor">@color/update_button_text</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">18sp</item>
         <item name="android:gravity">center</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:paddingStart">20dp</item>

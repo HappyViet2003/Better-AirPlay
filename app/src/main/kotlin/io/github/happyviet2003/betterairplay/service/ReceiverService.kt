@@ -67,6 +67,14 @@ class ReceiverService : Service() {
         // Vor superviseScreen, damit beim Nach-vorne-Holen kein Update-Dialog aufblitzt. Nur bei echtem Bild, weil
         // es einen laufenden Download abbricht.
         scope.launch { ReceiverState.status.map { it.videoActive }.distinctUntilChanged().collect(Updates::setStreaming) }
+        // Der Update-Dialog läge sonst über der PIN. Danach kurz warten, sonst blitzt er auf, bevor der Mac nach der
+        // PIN neu verbindet oder die App wieder nach hinten geht.
+        scope.launch {
+            ReceiverState.status.map { it.pin != null || it.videoActive }.distinctUntilChanged().collectLatest { busy ->
+                if (!busy) delay(DIALOG_PAUSE_MS)
+                Updates.setQuiet(busy)
+            }
+        }
         scope.launch { superviseReceiver() }
         scope.launch { superviseSession() }
         scope.launch { superviseScreen() }
@@ -95,6 +103,7 @@ class ReceiverService : Service() {
         // Die finally-Blöcke melden das Gerät im Netz ab und schließen den Server.
         scope.cancel()
         Updates.setStreaming(false)
+        Updates.setQuiet(false)
         super.onDestroy()
     }
 
@@ -126,16 +135,13 @@ class ReceiverService : Service() {
         }
     }
 
-    /** Kehrt zurück, sobald [running] veraltet ist, aber nie mitten in einer Übertragung. */
+    /** Kehrt zurück, sobald [running] veraltet ist, aber nie mitten in einer Übertragung oder Kopplung. */
     @OptIn(FlowPreview::class)
     private suspend fun awaitRestartNeeded(running: AppSettings) {
         combine(SettingsStore.settings, ReceiverState.status) { now, status ->
-            receiverPart(now) != receiverPart(running) && !status.connected
+            !now.sameReceiver(running) && !status.connected && status.pin == null
         }.distinctUntilChanged().debounce(SETTLE_MS).first { it }
     }
-
-    /** Diese Schalter betreffen den laufenden Empfänger nicht. */
-    private fun receiverPart(settings: AppSettings) = settings.copy(startOnBoot = false, showStats = false)
 
     private suspend fun advertiseInEveryNetwork(config: ReceiverConfig, port: Int) {
         ReceiverState.status.map { it.network?.ip }.distinctUntilChanged().collectLatest { ip ->
@@ -186,7 +192,7 @@ class ReceiverService : Service() {
     /** Holt die App nach vorne, sobald es etwas zu sehen gibt. */
     private suspend fun superviseScreen() {
         ReceiverState.status.map { it.videoActive || it.pin != null }.distinctUntilChanged().collectLatest { needed ->
-            if (!needed) return@collectLatest
+            if (!needed) return@collectLatest notifications.cancel(HINT_ID)
             wakeScreen()
             if (ReceiverState.mainVisible.value) return@collectLatest
             startActivity(
@@ -240,7 +246,12 @@ class ReceiverService : Service() {
             it.copy(connected = false, senderName = "", videoActive = false, audioActive = false)
         }
 
-        override fun onPinChanged(pin: String?) = ReceiverState.update { it.copy(pin = pin) }
+        override fun onPinChanged(pin: String?) =
+            ReceiverState.update { it.copy(pin = pin, error = if (pin != null) null else it.error) }
+
+        override fun onPinRejected(locked: Boolean) = ReceiverState.update {
+            it.copy(error = getString(if (locked) R.string.error_pin_locked else R.string.error_pin_wrong))
+        }
 
         override fun onError(message: String) {
             Log.w("Empfänger meldet: $message")
@@ -310,6 +321,7 @@ class ReceiverService : Service() {
         private const val ONGOING_ID = 1
         private const val HINT_ID = 2
         private const val SETTLE_MS = 700L
+        private const val DIALOG_PAUSE_MS = 3_000L
         // Kurz nach der Home-Taste hält Android Starts aus dem Hintergrund fünf Sekunden zurück.
         private const val FRONT_TIMEOUT_MS = 6_000L
         private const val MAX_SESSION_MS = 24 * 60 * 60 * 1_000L

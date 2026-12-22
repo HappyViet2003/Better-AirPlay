@@ -20,6 +20,7 @@ import androidx.core.view.isVisible
 import io.github.happyviet2003.betterairplay.BuildConfig
 import io.github.happyviet2003.betterairplay.R
 import io.github.happyviet2003.betterairplay.core.Log
+import io.github.happyviet2003.betterairplay.service.ReceiverState
 import io.github.happyviet2003.betterairplay.settings.AppSettings
 import io.github.happyviet2003.betterairplay.settings.BufferMode
 import io.github.happyviet2003.betterairplay.settings.Resolution
@@ -60,7 +61,7 @@ class SettingsActivity : MenuActivity() {
         toggle(R.string.setting_pin, R.string.setting_pin_summary, { it.pinRequired }) { s, on -> s.copy(pinRequired = on) }
         row(
             R.string.setting_forget,
-            { getString(R.string.setting_forget_summary) },
+            { getString(if (SettingsStore.trustedCount.value == 0) R.string.setting_forget_none else R.string.setting_forget_summary) },
             { SettingsStore.trustedCount.value.toString() },
         ) { confirmForget() }
 
@@ -140,8 +141,17 @@ class SettingsActivity : MenuActivity() {
 
     private fun toggle(title: Int, summary: Int, read: (AppSettings) -> Boolean, write: (AppSettings, Boolean) -> AppSettings) =
         row(title, { getString(summary) }, { getString(if (read(settings)) R.string.on else R.string.off) }) {
-            SettingsStore.update { write(it, !read(it)) }
+            change { write(it, !read(it)) }
         }
+
+    /** Eine laufende Übertragung behält ihre Einstellungen, das sagt die App dazu. */
+    private fun change(change: (AppSettings) -> AppSettings) {
+        val before = settings
+        SettingsStore.update(change)
+        if (ReceiverState.status.value.connected && !settings.sameReceiver(before)) toast(R.string.applies_next_time)
+    }
+
+    private fun toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
     private fun <T> choice(
         title: Int,
@@ -155,7 +165,7 @@ class SettingsActivity : MenuActivity() {
         show(
             AlertDialog.Builder(this).setTitle(title)
                 .setSingleChoiceItems(items, options.indexOf(read(settings))) { dialog, index ->
-                    SettingsStore.update { write(it, options[index]) }
+                    change { write(it, options[index]) }
                     dialog.dismiss()
                 },
         )
@@ -199,7 +209,7 @@ class SettingsActivity : MenuActivity() {
             imeOptions = EditorInfo.IME_ACTION_DONE
             filters = arrayOf(InputFilter.LengthFilter(SettingsStore.MAX_NAME_LENGTH))
         }
-        fun save() = SettingsStore.update { it.copy(name = input.text.toString()) }
+        fun save() = change { it.copy(name = input.text.toString()) }
 
         val margin = resources.getDimensionPixelSize(R.dimen.dialog_margin)
         val frame = FrameLayout(this).apply { setPadding(margin, margin / 2, margin, 0) }
@@ -217,7 +227,7 @@ class SettingsActivity : MenuActivity() {
     }
 
     private fun confirmForget() {
-        if (SettingsStore.trustedCount.value == 0) return
+        if (SettingsStore.trustedCount.value == 0) return toast(R.string.setting_forget_none)
         show(
             AlertDialog.Builder(this).setTitle(R.string.setting_forget).setMessage(R.string.forget_question)
                 .setPositiveButton(R.string.forget) { _, _ -> SettingsStore.forgetTrusted() }
@@ -241,7 +251,7 @@ class SettingsActivity : MenuActivity() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         } catch (e: ActivityNotFoundException) {
             Log.w("Keine Seite für die Freigabe zum Einblenden", e)
-            Toast.makeText(this, R.string.front_no_page, Toast.LENGTH_LONG).show()
+            toast(R.string.front_no_page)
         }
     }
 }

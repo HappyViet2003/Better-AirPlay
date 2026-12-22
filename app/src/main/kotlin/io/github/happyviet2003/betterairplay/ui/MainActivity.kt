@@ -1,7 +1,11 @@
 package io.github.happyviet2003.betterairplay.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -9,6 +13,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -28,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -49,17 +55,24 @@ class MainActivity : AppCompatActivity() {
     private val pinPanel by lazy { findViewById<View>(R.id.pin_panel) }
     private val statsText by lazy { findViewById<TextView>(R.id.stats) }
     private val controls by lazy { findViewById<View>(R.id.controls) }
+    private val controlsHint by lazy { findViewById<View>(R.id.controls_hint) }
     private val statsButton by lazy { findViewById<Button>(R.id.toggle_stats) }
 
     private var visibleScope: CoroutineScope? = null
     private var streaming = false
+    private var pinShown = false
 
     /** Der Dienst hat die App nur für diese Übertragung geholt, danach geht sie wieder nach hinten. */
     private var cameForStream = false
 
     private val backCallback = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() = showControls(!controls.isVisible)
+        override fun handleOnBackPressed() {
+            if (pinShown) ReceiverService.disconnectSender(this@MainActivity) else showControls(!controls.isVisible)
+        }
     }
+
+    private val hideControls = Runnable { showControls(false) }
+    private val hideHint = Runnable { controlsHint.isVisible = false }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,6 +83,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.version).text = getString(R.string.version, BuildConfig.VERSION_NAME)
         settingsButton.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        findViewById<View>(R.id.help).setOnClickListener { startActivity(Intent(this, HelpActivity::class.java)) }
         updateButton.setOnClickListener { Updates.openDialog(this) }
         homeDisconnect.setOnClickListener { ReceiverService.disconnectSender(this) }
         findViewById<View>(R.id.disconnect).setOnClickListener {
@@ -78,6 +92,16 @@ class MainActivity : AppCompatActivity() {
         }
         statsButton.setOnClickListener { SettingsStore.update { it.copy(showStats = !it.showStats) } }
         settingsButton.requestFocus()
+        if (savedInstanceState == null && !cameForStream) askForNotifications()
+    }
+
+    /** Sonst verwirft Android 13+ den Hinweis, die App zu öffnen, wenn sie nicht nach vorne kommen darf. */
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(permission), 0)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -93,7 +117,12 @@ class MainActivity : AppCompatActivity() {
         visibleScope = MainScope().apply {
             launch { combine(ReceiverState.status, Updates.status, ::Pair).collect { (status, update) -> render(status, update) } }
             launch { VideoDisplay.size.collect { video.videoSize = it } }
-            launch { combine(ReceiverState.stats, SettingsStore.settings, ::Pair).collect { (stats, settings) -> renderStats(stats, settings.showStats) } }
+            launch {
+                combine(ReceiverState.stats, SettingsStore.settings, ReceiverState.status) { stats, settings, status ->
+                    // Ohne Bild lägen die Messwerte über der Startseite.
+                    renderStats(stats.takeIf { status.videoActive }, settings.showStats)
+                }.collect()
+            }
             launch { returnToPreviousApp() }
             launch { showStillPicture() }
         }
@@ -109,6 +138,20 @@ class MainActivity : AppCompatActivity() {
         Updates.detach(this)
         ReceiverState.mainVisible.value = false
         super.onStop()
+    }
+
+    /** Während der Übertragung öffnet auch OK die Leiste, nicht nur die Zurück-Taste. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (streaming && !pinShown) {
+            if (controls.isVisible) {
+                hideControlsLater()
+            } else if (event.keyCode in CONTROL_KEYS) {
+                // Erst beim Loslassen, sonst träfe derselbe Tastendruck schon den Knopf "Trennen".
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) showControls(true)
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -146,6 +189,8 @@ class MainActivity : AppCompatActivity() {
                 else -> R.drawable.dot_waiting
             },
         )
+        findViewById<View>(R.id.steps).isVisible = !status.connected && status.network != null && status.visibleName != null
+        findViewById<TextView>(R.id.step_name).text = getString(R.string.step_name, status.visibleName.orEmpty())
         findViewById<TextView>(R.id.error).apply {
             text = status.error
             isVisible = status.error != null
@@ -156,18 +201,28 @@ class MainActivity : AppCompatActivity() {
         updateButton.isVisible = update.available
         updateButton.text = getString(R.string.update_available, update.version.orEmpty())
 
-        pinPanel.isVisible = status.pin != null
         // Mit Abstand zwischen den Ziffern lässt sich die PIN vom Sofa aus ablesen.
         findViewById<TextView>(R.id.pin).text = status.pin?.toList()?.joinToString(" ")
 
         setStreaming(status.videoActive)
+        showPin(status.pin != null)
+    }
+
+    /** Die Startseite verschwindet dahinter ganz, sonst öffnete OK dort unsichtbar die Einstellungen. */
+    private fun showPin(shown: Boolean) {
+        backCallback.isEnabled = streaming || shown
+        home.isVisible = !streaming && !shown
+        if (pinShown == shown) return
+        pinShown = shown
+        pinPanel.isVisible = shown
+        if (shown) showControls(false) else if (home.isVisible) settingsButton.requestFocus()
     }
 
     private fun statusText(status: ReceiverStatus): String = when {
         status.connected && status.audioActive && !status.videoActive -> getString(R.string.status_audio, status.senderName)
         status.connected -> getString(R.string.status_connected, status.senderName)
         status.network == null -> getString(R.string.status_no_network)
-        status.visibleName != null -> getString(R.string.status_ready, status.visibleName)
+        status.visibleName != null -> getString(R.string.status_ready)
         status.error != null -> getString(R.string.status_not_ready)
         else -> getString(R.string.status_starting)
     }
@@ -176,9 +231,9 @@ class MainActivity : AppCompatActivity() {
         if (streaming == active) return
         streaming = active
         home.isVisible = !active
-        backCallback.isEnabled = active
         showControls(false)
         if (active) {
+            showControlsHint()
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -191,7 +246,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun showControls(visible: Boolean) {
         controls.isVisible = visible
-        if (visible) findViewById<View>(R.id.disconnect).requestFocus()
+        controls.removeCallbacks(hideControls)
+        hideHint.run()
+        if (!visible) return
+        findViewById<View>(R.id.disconnect).requestFocus()
+        hideControlsLater()
+        getPreferences(MODE_PRIVATE).edit { putInt(HINTS_SHOWN, MAX_HINTS) }
+    }
+
+    /** Die Leiste verdeckt das Bild und verschwindet deshalb, wenn niemand mehr eine Taste drückt. */
+    private fun hideControlsLater() {
+        controls.removeCallbacks(hideControls)
+        controls.postDelayed(hideControls, CONTROLS_MS)
+    }
+
+    /** Nur bei den ersten Übertragungen und nur, bis jemand die Leiste selbst geöffnet hat. */
+    private fun showControlsHint() {
+        val preferences = getPreferences(MODE_PRIVATE)
+        val shown = preferences.getInt(HINTS_SHOWN, 0)
+        if (shown >= MAX_HINTS) return
+        preferences.edit { putInt(HINTS_SHOWN, shown + 1) }
+        controlsHint.isVisible = true
+        controlsHint.removeCallbacks(hideHint)
+        controlsHint.postDelayed(hideHint, HINT_MS)
     }
 
     /** Bei 50 oder 24 Hz würde ein Bild mit 60 fps zwangsläufig ruckeln, also schaltet der Fernseher auf 60 Hz. */
@@ -234,5 +311,12 @@ class MainActivity : AppCompatActivity() {
         private const val STREAM_HZ = 60f
         private const val AFTER_STREAM_MS = 1_500L
         private const val AFTER_PIN_MS = 10_000L
+        private const val CONTROLS_MS = 10_000L
+        private const val HINT_MS = 6_000L
+        private const val HINTS_SHOWN = "controlsHintsShown"
+        private const val MAX_HINTS = 3
+        private val CONTROL_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_MENU,
+        )
     }
 }
