@@ -1,8 +1,8 @@
 name: Product CI
 
 # Neue Version veröffentlichen: Actions → "Product CI" → "Run workflow".
-# Baut wie die CI, erstellt das signierte APK mit der nächsten Version, setzt den Tag auf den gebauten Commit
-# und legt das GitHub-Release mit APK und SHA256 an. Kein Commit: Lokale Builds lesen die Version aus dem letzten Tag.
+# Baut und prüft zuerst alles wie in der CI und ruft dann Publish CI (publish.yml) auf, das Version, APK und Release erstellt.
+# Ohne diese Prüfungen geht es direkt mit "Publish CI".
 # Einmalig vorher: scripts/setup-signing.sh legt den Schlüssel und die vier Secrets an.
 on:
   workflow_dispatch:
@@ -25,179 +25,18 @@ concurrency:
   group: product
   cancel-in-progress: false
 
-defaults:
-  run:
-    shell: bash # mit pipefail
-
 jobs:
-  preflight:
-    name: Branch und Signierung prüfen
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Nur von main und nur mit Schlüssel
-        env:
-          # Nur "true" oder "false", die Werte selbst braucht dieser Schritt nicht.
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD != '' }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS != '' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
-        run: |
-          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
-            echo "::error title=Falscher Branch::Releases gibt es nur von main, gestartet wurde $GITHUB_REF."
-            exit 1
-          fi
-          missing=()
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            [[ "${!name}" == true ]] || missing+=("$name")
-          done
-          if (( ${#missing[@]} > 0 )); then
-            echo "::error title=Signierung nicht eingerichtet::Diese Secrets fehlen: ${missing[*]}. Einmal scripts/setup-signing.sh auf dem eigenen Rechner ausführen (gibt es den Schlüssel dort schon: mit --upload-only), dann neu starten."
-            exit 1
-          fi
-
   ci:
     name: Bauen wie in der CI
-    needs: preflight
     uses: ./.github/workflows/ci.yml
 
-  release:
-    name: Version, APK und Release
+  publish:
+    name: Veröffentlichen
     needs: ci
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    uses: ./.github/workflows/publish.yml
     permissions:
       contents: write
-    env:
-      PACKAGE: io.github.happyviet2003.betterairplay
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false # Den Schreibzugriff bekommen nur die Schritte für Tag und Release.
-
-      - name: Nächste Version bestimmen
-        id: version
-        env:
-          BUMP: ${{ inputs.bump }}
-        run: |
-          # Höchster Tag vX.Y.Z, dieselbe Quelle wie in app/build.gradle.kts. Ohne Tag geht es bei 0.0.0 los.
-          last=$(git tag --list 'v*' --sort=-version:refname | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | sed -n 1p || true)
-          IFS=. read -r major minor patch <<< "${last#v}"
-          case "$BUMP" in
-            major) next="$(( ${major:-0} + 1 )).0.0" ;;
-            minor) next="${major:-0}.$(( ${minor:-0} + 1 )).0" ;;
-            patch) next="${major:-0}.${minor:-0}.$(( ${patch:-0} + 1 ))" ;;
-            *) echo "::error::Unbekannter Wert für bump."; exit 1 ;;
-          esac
-          # Schützt vor dem erneuten Start eines alten Laufs: Der würde alten Code als neueste Version anbieten.
-          if [[ -n "$last" ]] && ! git merge-base --is-ancestor "$last" HEAD; then
-            echo "::error::$last ist neuer als dieser Commit. Bitte einen neuen Lauf auf main starten."
-            exit 1
-          fi
-
-          echo "Letzte Version: ${last:-keine}, neu: v$next ($BUMP)"
-          echo "number=$next" >> "$GITHUB_OUTPUT"
-          echo "tag=v$next" >> "$GITHUB_OUTPUT"
-
-      - name: Release-Notizen
-        env:
-          NOTES: ${{ inputs.notes }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          items=$(printf '%s\n' "$NOTES" | tr ';\r' '\n\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d')
-          if [[ -n "$items" ]]; then
-            { printf '## Was ist neu\n\n'; sed 's/^/- /' <<< "$items"; } > "$RUNNER_TEMP/release-notes.md"
-            printf '%s\n' "$items" > "$RUNNER_TEMP/tag-message.txt"
-            cat "$RUNNER_TEMP/release-notes.md"
-          else
-            echo "Better-AirPlay $TAG" > "$RUNNER_TEMP/tag-message.txt"
-            echo 'Keine Notizen angegeben: GitHub erzeugt sie aus den Commits.'
-          fi
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-          cache-read-only: true # Aus dem Lauf mit dem Schlüssel gelangt nichts in den Cache.
-
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0 ndk;28.2.13676358 cmake;3.22.1
-
-      - name: Signiertes APK bauen
-        env:
-          VERSION: ${{ steps.version.outputs.number }}
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
-          trap 'rm -f "$KEYSTORE_PATH"' EXIT
-          (umask 077; base64 --decode <<< "$KEYSTORE_BASE64" > "$KEYSTORE_PATH")
-          unset KEYSTORE_BASE64
-          ./gradlew :app:assembleRelease "-PappVersion=$VERSION"
-
-      - name: Signatur, Version und Paketnamen prüfen
-        env:
-          VERSION: ${{ steps.version.outputs.number }}
-        run: |
-          tools="$ANDROID_HOME/build-tools/35.0.0"
-          mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/Better-AirPlay.apk
-
-          signature=$("$tools/apksigner" verify --verbose --print-certs dist/Better-AirPlay.apk)
-          echo "$signature"
-          if [[ "$signature" != *"Verified using v2 scheme (APK Signature Scheme v2): true"* ]]; then
-            echo '::error::Dem APK fehlt die v2-Signatur.'
-            exit 1
-          fi
-
-          badging=$("$tools/aapt2" dump badging dist/Better-AirPlay.apk)
-          package=${badging%%$'\n'*}
-          echo "$package"
-          if [[ "$package" != "package: name='$PACKAGE' "*" versionName='$VERSION' "* ]]; then
-            echo "::error::Das APK passt nicht zu $PACKAGE $VERSION."
-            exit 1
-          fi
-
-      - name: Prüfsumme
-        working-directory: dist
-        run: sha256sum Better-AirPlay.apk | tee Better-AirPlay.apk.sha256
-
-      - name: Tag auf den gebauten Commit setzen
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # Ohne --cleanup würde git Zeilen verwerfen, die mit # beginnen (z. B. "#12 behoben").
-          git tag -a "$TAG" --cleanup=whitespace -F "$RUNNER_TEMP/tag-message.txt"
-          gh auth setup-git
-          git push origin "refs/tags/$TAG"
-
-      - name: GitHub-Release anlegen
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          notes=(--generate-notes)
-          if [[ -f "$RUNNER_TEMP/release-notes.md" ]]; then notes=(--notes-file "$RUNNER_TEMP/release-notes.md"); fi
-          if ! gh release create "$TAG" dist/Better-AirPlay.apk dist/Better-AirPlay.apk.sha256 \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "Better-AirPlay $TAG" "${notes[@]}"; then
-            echo "::error::Der Tag $TAG steht, das Release fehlt. Vor dem nächsten Versuch löschen: git push --delete origin $TAG"
-            exit 1
-          fi
-
-          {
-            echo "### Better-AirPlay $TAG veröffentlicht"
-            echo
-            echo "- Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
-            echo "- SHA256: \`$(cut -d ' ' -f 1 dist/Better-AirPlay.apk.sha256)\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+    with:
+      bump: ${{ inputs.bump }}
+      notes: ${{ inputs.notes }}
+    secrets: inherit
