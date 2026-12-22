@@ -24,11 +24,12 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
+    <!-- Fire OS zeigt auf der Kachel android:icon, nicht das Banner. Es muss ein PNG sein, siehe gradle.properties. -->
     <application
         android:name=".App"
         android:allowBackup="false"
         android:banner="@drawable/banner"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@drawable/app_icon"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.BetterAirPlay">

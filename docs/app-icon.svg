@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1280" viewBox="2 2 80 80">
+  <!-- Vorlage für app/src/main/res/drawable-*dpi/app_icon.png -->
+  <path d="M20,2h44a18,18 0 0 1 18,18v44a18,18 0 0 1 -18,18h-44a18,18 0 0 1 -18,-18v-44a18,18 0 0 1 18,-18z" fill="#13203A"/>
+  <g transform="translate(-0.7 -1) scale(0.82)">
+    <path d="M37,28h44a4,4 0 0 1 4,4v27a4,4 0 0 1 -4,4h-44a4,4 0 0 1 -4,-4v-27a4,4 0 0 1 4,-4z" fill="none" stroke="#F2F5FA" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M66,72h14" fill="none" stroke="#F2F5FA" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M25,47h28a3,3 0 0 1 3,3v17a3,3 0 0 1 -3,3h-28a3,3 0 0 1 -3,-3v-17a3,3 0 0 1 3,-3z" fill="#13203A" stroke="#13203A" stroke-width="8"/>
+    <path d="M25,47h28a3,3 0 0 1 3,3v17a3,3 0 0 1 -3,3h-28a3,3 0 0 1 -3,-3v-17a3,3 0 0 1 3,-3z" fill="#6EA8FE"/>
+    <path d="M20,73h38a3,3 0 0 1 3,3v0a3,3 0 0 1 -3,3h-38a3,3 0 0 1 -3,-3v0a3,3 0 0 1 3,-3z" fill="#13203A" stroke="#13203A" stroke-width="8"/>
+    <path d="M20,73h38a3,3 0 0 1 3,3v0a3,3 0 0 1 -3,3h-38a3,3 0 0 1 -3,-3v0a3,3 0 0 1 3,-3z" fill="#6EA8FE"/>
+  </g>
+</svg>

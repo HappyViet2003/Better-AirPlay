@@ -115,6 +115,8 @@ Beim ersten Mal braucht Better AirPlay dafür selbst die Erlaubnis unter *Entwic
   `adb shell appops set io.github.happyviet2003.betterairplay REQUEST_INSTALL_PACKAGES allow`
 - Das neue APK von Hand installieren wie beim ersten Mal. Die Einstellungen bleiben erhalten.
 
+**Symbol nach einem Update weg:** Die App ist dann noch installiert, zu finden unter *Einstellungen → Anwendungen → Installierte Anwendungen verwalten*. Bis 0.1.3 lag das Symbol in einer Form in der APK, mit der manche Fire TVs nicht zurechtkommen, danach als PNG. Fire OS merkt sich fehlende Symbole: Bleibt die Kachel nach dem Update leer, den Fire TV neu starten. Hilft das nicht, die App einmal deinstallieren und neu installieren, dabei gehen die Einstellungen verloren.
+
 ## Wenn etwas nicht klappt
 
 **Bekannte Grenze:** 1440p zeigt der Fire TV nur, wenn sein Decoder das schafft.
@@ -164,7 +166,7 @@ Ein Protokoll für Fehlerberichte liefert `adb logcat -s BetterAirPlay`.
 - [ ] Home-Taste während der Übertragung und wieder zurück
 - [ ] Verbinden, während eine andere App offen ist (mit der Berechtigung von oben)
 - [ ] Fire TV neu gestartet: Der Empfänger ist ohne Öffnen der App bereit
-- [ ] Update auf ein neueres Release aus der App heraus
+- [ ] Update auf ein neueres Release aus der App heraus, danach ist das Symbol auf der Startseite noch da
 
 ## Entwicklung
 
@@ -213,7 +215,19 @@ gh workflow run product.yml -f bump=patch -f notes="Neu: …; Behoben: …"
 | `bump` | `patch` (0.1.0 → 0.1.1, Vorgabe), `minor` (→ 0.2.0) oder `major` (→ 1.0.0). Ohne Tag ergibt `minor` die 0.1.0. |
 | `notes` | Notizen für den Update-Dialog, mehrere Punkte mit `;` getrennt. Leer: GitHub erzeugt sie aus den Commits. |
 
-Product CI läuft nur auf `main`. Es prüft zuerst die Secrets und baut dann alles wie in der CI. Danach erstellt es das signierte APK, prüft Signatur, Version und Paketnamen, setzt den Tag und legt das Release mit `Better-AirPlay.apk` und `Better-AirPlay.apk.sha256` an.
+Es gibt drei Pipelines. Die beiden zum Veröffentlichen laufen nur auf `main` und haben dieselben Felder:
+
+| Pipeline | Start | Was sie macht |
+|---|---|---|
+| **CI** | bei jedem Push auf `main` und jedem Pull Request | baut alles, Lint und Lizenztexte, veröffentlicht nichts |
+| **Product CI** | von Hand | alles aus der CI, danach veröffentlichen |
+| **Publish CI** | von Hand | nur veröffentlichen, ohne Tests und Lint |
+
+```bash
+gh workflow run publish.yml -f bump=patch -f notes="Behoben: …"
+```
+
+Beim Veröffentlichen prüft die Pipeline die Secrets, erstellt das signierte APK, kontrolliert Signatur, Version, Paketnamen und Symbol, setzt den Tag und legt das Release mit `Better-AirPlay.apk` und `Better-AirPlay.apk.sha256` an. Publish CI ist für kleine, schon geprüfte Änderungen gedacht: Es veröffentlicht auch dann, wenn die CI für den Commit rot ist.
 
 ## TODO: Tests
 
