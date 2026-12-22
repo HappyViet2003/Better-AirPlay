@@ -43,6 +43,7 @@ object Updates {
         class NotApplied(val version: ReleaseVersion) : Screen
     }
 
+    private const val RESUME_MS = 5 * 60_000L
     private const val MANUAL_ADDRESS = "github.com/${GitHubReleaseSource.REPOSITORY}/releases/latest"
 
     private val mutableStatus = MutableStateFlow(UpdateStatus())
@@ -61,6 +62,7 @@ object Updates {
     @SuppressLint("StaticFieldLeak") // detach() gibt beide frei.
     private var dialog: UpdateDialog? = null
     private var streaming = false
+    private var quiet = false
 
     /** Offene Seiten, die vorderste ist sichtbar. Während einer Übertragung warten alle. */
     private val screens = ArrayDeque<Screen>()
@@ -70,6 +72,9 @@ object Updates {
 
     /** Rückfrage des Systems, die auf eine sichtbare Activity wartet. */
     private var confirmation: Intent? = null
+
+    /** Der vorige Lauf der App endete, während der Nutzer die Erlaubnis zum Installieren erteilte. 0 = nein. */
+    private var resumeUntilMs = 0L
 
     /** Die Systemseiten liegen oft nur über der App, dann gibt es bei der Rückkehr kein onStart, nur onResume. */
     private val returnObserver = object : DefaultLifecycleObserver {
@@ -87,9 +92,11 @@ object Updates {
         monitor = UpdateMonitor(
             source, installer, installed, prefs, timer,
             onChange = { main.post(::refresh) },
-            onAnnounce = { main.post { if (Screen.Update !in screens) screens.addLast(Screen.Update); render() } },
+            onAnnounce = { main.post(::announce) },
         )
         unconfirmed = prefs.pending
+        resumeUntilMs = if (prefs.askedPermission) SystemClock.elapsedRealtime() + RESUME_MS else 0
+        if (prefs.askedPermission) prefs.askedPermission = false
         screens.clear()
         timer.schedule(0, installer::cleanUp)
         monitor.start()
@@ -103,6 +110,7 @@ object Updates {
         activity.lifecycle.addObserver(returnObserver)
         reportLastUpdate()
         askForConfirmation()
+        resumeInterrupted()
         monitor.onForeground()
         refresh()
     }
@@ -121,6 +129,13 @@ object Updates {
         streaming = active
         // Ein Download nähme dem Bild Bandbreite, und die Installation beendet die App. Das Angebot kommt danach wieder.
         if (active) cancelInstall()
+        render()
+    }
+
+    /** Kein Dialog über der PIN und kurz nach der Übertragung. Ein Download läuft dabei weiter. */
+    fun setQuiet(active: Boolean) = onMain {
+        quiet = active
+        continueAfterPermission()
         render()
     }
 
@@ -167,15 +182,34 @@ object Updates {
         app.packageManager.getLaunchIntentForPackage(app.packageName)?.let(app::startActivity)
     }
 
+    private fun announce() {
+        if (Screen.Update !in screens) screens.addLast(Screen.Update)
+        resumeInterrupted()
+        render()
+    }
+
+    /** Der Nutzer hatte das Update schon gestartet, also ohne weiteren Klick fortfahren, sobald die App wieder offen ist. */
+    private fun resumeInterrupted() {
+        if (SystemClock.elapsedRealtime() > resumeUntilMs || activity == null || streaming || quiet) return
+        if (monitor.snapshot.state != UpdateState.AVAILABLE) return
+        resumeUntilMs = 0
+        if (installer.isAllowed()) monitor.install()
+    }
+
     private fun onReturn() {
+        if (prefs.askedPermission) prefs.askedPermission = false
         if (monitor.snapshot.state == UpdateState.INSTALLING && installer.isSessionLost()) {
             monitor.installFailed(UpdateProblem.CANCELLED)
         }
-        // Zurück aus den Einstellungen mit erteilter Erlaubnis: ohne weiteren Klick fortfahren.
-        if (screens.firstOrNull() == Screen.Permission && installer.isAllowed()) {
-            screens.removeFirst()
-            monitor.install()
-        }
+        continueAfterPermission()
+    }
+
+    /** Zurück aus den Einstellungen mit erteilter Erlaubnis: ohne weiteren Klick fortfahren, aber nie während einer Übertragung. */
+    private fun continueAfterPermission() {
+        if (activity == null || streaming || quiet) return
+        if (screens.firstOrNull() != Screen.Permission || !installer.isAllowed()) return
+        screens.removeFirst()
+        monitor.install()
     }
 
     private fun askForConfirmation() {
@@ -229,6 +263,7 @@ object Updates {
 
     private fun openInstallSettings() {
         if (Build.VERSION.SDK_INT < 26) return
+        prefs.askedPermission = true
         try {
             activity?.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")),
@@ -264,7 +299,7 @@ object Updates {
         if (monitor.snapshot.release == null) screens.remove(Screen.Update)
         val activity = activity?.takeUnless { it.isFinishing }
         val screen = screens.firstOrNull()
-        if (activity == null || screen == null || streaming) return closeDialog()
+        if (activity == null || screen == null || streaming || quiet) return closeDialog()
         val dialog = dialog ?: UpdateDialog(activity).also { dialog = it }
         dialog.show(pageOf(screen))
     }

@@ -25,6 +25,11 @@ internal class UpdatePreferences(context: Context) : SkippedVersion {
         get() = read("installed")
         set(value) = write("installed", value)
 
+    /** Der Nutzer erteilt gerade die Erlaubnis zum Installieren. Android 11 kann die App dabei beenden. */
+    var askedPermission: Boolean
+        get() = prefs.getBoolean("askedPermission", false)
+        set(value) = prefs.edit(commit = true) { putBoolean("askedPermission", value) }
+
     private fun read(key: String): Release? {
         val version = prefs.getString("${key}Version", null)?.let(ReleaseVersion::parse) ?: return null
         return Release(version, prefs.getString("${key}Notes", null).orEmpty())
