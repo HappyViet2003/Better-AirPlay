@@ -47,6 +47,7 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
     private var config: VideoConfig? = null
     private var surface: Surface? = null
     private var setupIndex = 0
+    private var hardwareRetries = 0
     private var maxInputSize = 0
     private var maxWidth = 0
     private var maxHeight = 0
@@ -60,6 +61,9 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
     /** Eingespeiste Bilder bis zur ersten Ausgabe. Versagt der Decoder vorher, bekommt sie der nächste noch einmal. */
     private val unconfirmed = ArrayDeque<VideoFrame>()
     private var hasOutput = false
+
+    /** Der laufende Decoder hat ein Schlüsselbild bekommen. Ohne darf er schweigen, das ist dann nicht sein Fehler. */
+    private var fedKeyframe = false
     private var startedNs = 0L
 
     private var needKeyframe = true
@@ -129,6 +133,7 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
         val done = CountDownLatch(1)
         handler.post {
             closeCodec(replay = false)
+            adaptiveBuffer.release()
             synchronized(queueLock) { clearQueuedFrames() }
             Choreographer.getInstance().removeFrameCallback(vsyncTask)
             handler.removeCallbacksAndMessages(null)
@@ -257,8 +262,11 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
         val ptsUs = maxOf((frame.senderTimeNs - firstSenderTimeNs) / 1000, lastPtsUs + MIN_PTS_STEP_US)
         lastPtsUs = ptsUs
         inFlight.addLast(InFlight(ptsUs, frame.senderTimeNs, frame.arrivalNs, checkNotNull(config).size))
-        // Erst nach dem Kopieren zurückgeben, danach gehört der Puffer dem nächsten Bild.
-        if (hasOutput) frame.release() else unconfirmed.addLast(frame)
+        if (inFlight.size > MAX_IN_FLIGHT) inFlight.removeFirst() // Ohne Schlüsselbild kommt womöglich lange nichts heraus.
+        if (frame.keyframe) fedKeyframe = true
+        // Erst nach dem Kopieren zurückgeben, danach gehört der Puffer dem nächsten Bild. Bilder ohne vorheriges
+        // Schlüsselbild nützen auch dem nächsten Decoder nichts.
+        if (hasOutput || !fedKeyframe) frame.release() else unconfirmed.addLast(frame)
         mc.queueInputBuffer(index, 0, size, ptsUs, 0)
         lastInputNs = System.nanoTime()
         nudges = 0
@@ -307,6 +315,7 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
             handler.postDelayed(feedTask, waitNs / 1_000_000 + 1)
             return
         }
+        val firstIndex = setupIndex
         while (setupIndex < DecoderSetup.all.size) {
             val setup = DecoderSetup.all[setupIndex]
             try {
@@ -314,6 +323,15 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
             } catch (e: Exception) { // configure wirft je nach Hersteller sehr Verschiedenes, createByCodecName IOException
                 Log.w("Decoder $setup startet nicht", e)
                 setupIndex++
+                // Eine andere App gibt den einzigen Hardware-Decoder oft erst kurz nach dem Wechsel frei. Deshalb vor dem
+                // Ausweichen auf Software noch ein paar Mal warten. Die Bilder liegen solange in der Warteschlange.
+                val nextIsHardware = DecoderSetup.all.getOrNull(setupIndex)?.hardware == true
+                if (setup.hardware && !nextIsHardware && hardwareRetries < MAX_HARDWARE_RETRIES) {
+                    hardwareRetries++
+                    setupIndex = firstIndex
+                    openNotBeforeNs = System.nanoTime() + HARDWARE_RETRY_NS
+                    return open()
+                }
             }
         }
         setupIndex = 0
@@ -358,6 +376,7 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
             if (replay) requeue(frame) else frame.release()
         }
         hasOutput = false
+        fedKeyframe = false
         pendingConfig = null
         freeInputs.clear()
         inFlight.clear()
@@ -372,7 +391,7 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
         lastFailureNs = now
         openNotBeforeNs = now + (50_000_000L shl minOf(failures, 7))
         Log.w("$reason, Neustart Nummer $failures", cause)
-        if (hasOutput) StreamStats.framesDropped.addAndGet(inFlight.size.toLong()) else if (codec != null) setupIndex++
+        if (hasOutput) StreamStats.framesDropped.addAndGet(inFlight.size.toLong()) else if (codec != null && fedKeyframe) setupIndex++
         closeCodec(replay = true)
         handler.post(feedTask)
     }
@@ -431,6 +450,7 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
     private fun onDecoded(mc: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
         if (!hasOutput) {
             hasOutput = true
+            hardwareRetries = 0
             unconfirmed.forEach { it.release() }
             unconfirmed.clear()
         }
@@ -509,6 +529,9 @@ internal class AndroidVideoSink(context: Context, private val clock: PlayoutCloc
     }
 
     private companion object {
+        const val MAX_IN_FLIGHT = 256
+        const val MAX_HARDWARE_RETRIES = 5
+        const val HARDWARE_RETRY_NS = 200_000_000L
         val MAX_QUEUED_BYTES = minOf(64L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 3)
         const val MAX_QUEUED_NS = 4_000_000_000L
         const val MIN_INPUT_SIZE = DecoderSetup.MAX_WIDTH * DecoderSetup.MAX_HEIGHT * 3 / 4

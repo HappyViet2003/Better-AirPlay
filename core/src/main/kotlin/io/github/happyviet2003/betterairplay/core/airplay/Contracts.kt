@@ -115,5 +115,7 @@ interface ReceiverEvents {
     fun onSessionEnded()
     /** Anzuzeigende PIN oder null zum Ausblenden. */
     fun onPinChanged(pin: String?)
+    /** Falsche PIN. Bei [locked] gibt es nach zu vielen Fehlversuchen bis zum Neustart keine neue mehr. */
+    fun onPinRejected(locked: Boolean) = Unit
     fun onError(message: String)
 }

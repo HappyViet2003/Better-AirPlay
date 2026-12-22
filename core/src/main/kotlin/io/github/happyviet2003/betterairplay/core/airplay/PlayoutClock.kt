@@ -23,6 +23,8 @@ class PlayoutClock(bufferNs: Long) {
     @Synchronized
     fun onArrival(senderTimeNs: Long, arrivalNs: Long) {
         if (windowStartNs == Long.MIN_VALUE) windowStartNs = arrivalNs
+        // Nach langem Stillstand sind beide Uhren auseinandergelaufen, dann zählt keine alte Messung mehr.
+        if (arrivalNs - windowStartNs > MAX_PAUSE_NS) windowMin.fill(Long.MAX_VALUE)
         if (arrivalNs - windowStartNs > WINDOW_NS) {
             windowIndex = (windowIndex + 1) % WINDOWS
             windowMin[windowIndex] = Long.MAX_VALUE
@@ -55,5 +57,6 @@ class PlayoutClock(bufferNs: Long) {
     private companion object {
         const val WINDOWS = 5
         const val WINDOW_NS = 2_000_000_000L
+        const val MAX_PAUSE_NS = 60_000_000_000L
     }
 }

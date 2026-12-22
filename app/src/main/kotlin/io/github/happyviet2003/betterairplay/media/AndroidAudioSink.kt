@@ -1,5 +1,6 @@
 package io.github.happyviet2003.betterairplay.media
 
+import android.media.AudioManager
 import android.os.Process
 import io.github.happyviet2003.betterairplay.core.Log
 import io.github.happyviet2003.betterairplay.core.airplay.AudioFormatInfo
@@ -15,7 +16,11 @@ import kotlin.math.abs
  * Spielt den Ton passend zum Bild. Jeder dekodierte Block hat eine Zielzeit, [AudioOutput] sagt, wann er tatsächlich
  * zu hören wäre. Kleine Abweichungen gleicht eine unhörbar veränderte Geschwindigkeit aus, große ein Sprung.
  */
-internal class AndroidAudioSink(private val format: AudioFormatInfo, private val clock: PlayoutClock) : AudioSink {
+internal class AndroidAudioSink(
+    private val format: AudioFormatInfo,
+    private val clock: PlayoutClock,
+    private val audioManager: AudioManager,
+) : AudioSink {
     /** Ohne [payload] ein Zeichen, dass davor verworfen wurde. */
     private class Packet(val payload: ByteArray?, val rtpTime: Long, val arrivalNs: Long)
     private class Anchor(val rtpTime: Long, val senderTimeNs: Long)
@@ -23,10 +28,15 @@ internal class AndroidAudioSink(private val format: AudioFormatInfo, private val
     private val queue = LinkedBlockingDeque<Packet>(MAX_QUEUED_SECONDS * format.sampleRate / format.framesPerPacket.coerceIn(64, 4096))
     @Volatile private var running = true
     @Volatile private var anchor: Anchor? = null
+    private val volumeLock = Any()
     @Volatile private var volume = 1f
     @Volatile private var output: AudioOutput? = null
 
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { }
+
     // Ab hier alles nur auf dem Audio-Thread.
+    /** Lief der Decoder schon einmal, kann das Gerät das Format. */
+    private var decoderWorked = false
     /** Laufzeit der Tonpakete, für die früheste erreichbare Zeit und für Ströme ohne Sync-Pakete. */
     private val arrivalClock = PlayoutClock(0)
     /** Reserve gegen schwankende Laufzeiten, wächst nach Aussetzern und schrumpft langsam wieder. */
@@ -48,6 +58,9 @@ internal class AndroidAudioSink(private val format: AudioFormatInfo, private val
 
     private val thread = thread(name = "Audio") {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        // Sonst läuft die Musik einer anderen App unter dem Ton des Macs weiter. AudioFocusRequest gibt es erst ab API 26.
+        @Suppress("DEPRECATION")
+        audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
         while (running) {
             try {
                 playUntilStopped()
@@ -59,6 +72,10 @@ internal class AndroidAudioSink(private val format: AudioFormatInfo, private val
                 retryAtNs = System.nanoTime() + SECOND
             }
         }
+        @Suppress("DEPRECATION")
+        audioManager.abandonAudioFocus(focusListener)
+        // Die Uhr gehört zur Sitzung und überlebt diesen Tonstrom.
+        clock.addBuffer(-addedBufferNs)
     }
 
     // ---- Netzwerk-Thread ----
@@ -84,8 +101,10 @@ internal class AndroidAudioSink(private val format: AudioFormatInfo, private val
     }
 
     override fun setVolume(gain: Float) {
-        volume = gain
-        output?.setVolume(gain)
+        synchronized(volumeLock) {
+            volume = gain
+            output?.setVolume(gain)
+        }
     }
 
     override fun close() {
@@ -103,10 +122,12 @@ internal class AndroidAudioSink(private val format: AudioFormatInfo, private val
         val decoder = try {
             AudioDecoder.create(format)
         } catch (e: Exception) { // Manche Geräte haben keinen Decoder für AAC-ELD, das Bild läuft trotzdem weiter.
+            if (decoderWorked) throw e // Nur der Mediendienst ist gerade weg, gleich noch einmal versuchen.
             Log.e("Kein Ton: Gerät kann $format nicht dekodieren", e)
             running = false
             return
         }
+        decoderWorked = true
         decoder.use {
             try {
                 openOutput(format.sampleRate, format.channels)
@@ -227,8 +248,11 @@ internal class AndroidAudioSink(private val format: AudioFormatInfo, private val
             it.release()
         }
         return AudioOutput(sampleRate, channels).also {
-            it.setVolume(volume)
-            output = it
+            // Zusammen, sonst geht eine Änderung zwischen Lesen und Setzen verloren.
+            synchronized(volumeLock) {
+                it.setVolume(volume)
+                output = it
+            }
             Log.i("Tonausgabe ${format.codec}, $sampleRate Hz, $channels Kanäle")
         }
     }

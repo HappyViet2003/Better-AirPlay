@@ -13,6 +13,7 @@ import com.dd.plist.NSString
 /** Binäre Plists als gewöhnliche Kotlin-Typen. */
 internal object PlistCodec {
     private const val MAX_BYTES = 1024 * 1024
+    private const val MAX_VALUES = 100_000
 
     fun encode(map: Map<String, Any>): ByteArray = BinaryPropertyListWriter.writeToArray(toNs(map))
 
@@ -20,10 +21,11 @@ internal object PlistCodec {
     fun decode(bytes: ByteArray): Map<String, Any?> {
         require(bytes.size <= MAX_BYTES) { "Plist zu groß: ${bytes.size} Bytes" }
         val decoded = try {
-            fromNs(BinaryPropertyListParser.parse(bytes))
-        } catch (e: StackOverflowError) {
-            // Der Parser läuft rekursiv, tief verschachtelte Daten würden sonst den Thread beenden.
-            throw IllegalArgumentException("Plist zu tief verschachtelt")
+            fromNs(BinaryPropertyListParser.parse(bytes), intArrayOf(MAX_VALUES))
+        } catch (e: VirtualMachineError) {
+            // Zu tief verschachtelt oder mit einer erfundenen Länge, für die der Parser sofort Speicher anfordert.
+            // Unbehandelt würde das die ganze App beenden.
+            throw IllegalArgumentException("Plist sprengt Stapel oder Speicher")
         } catch (e: Exception) {
             throw IllegalArgumentException("Plist nicht lesbar", e)
         }
@@ -43,17 +45,21 @@ internal object PlistCodec {
         else -> throw IllegalArgumentException("Typ nicht unterstützt: $value")
     }
 
-    private fun fromNs(value: NSObject?): Any? = when (value) {
-        null -> null
-        is NSDictionary -> value.allKeys().associateWith { fromNs(value.objectForKey(it)) }
-        is NSArray -> value.array.map { fromNs(it) }
-        is NSData -> value.bytes()
-        is NSString -> value.content
-        is NSNumber -> when {
-            value.isBoolean -> value.boolValue()
-            value.isInteger -> value.longValue()
-            else -> value.doubleValue()
+    private fun fromNs(value: NSObject?, budget: IntArray): Any? {
+        // Listen dürfen dasselbe Objekt mehrfach nennen, so würden aus 200 Bytes sonst Milliarden Einträge.
+        require(--budget[0] >= 0) { "Plist mit zu vielen Einträgen" }
+        return when (value) {
+            null -> null
+            is NSDictionary -> value.allKeys().associateWith { fromNs(value.objectForKey(it), budget) }
+            is NSArray -> value.array.map { fromNs(it, budget) }
+            is NSData -> value.bytes()
+            is NSString -> value.content
+            is NSNumber -> when {
+                value.isBoolean -> value.boolValue()
+                value.isInteger -> value.longValue()
+                else -> value.doubleValue()
+            }
+            else -> value.toString()
         }
-        else -> value.toString()
     }
 }

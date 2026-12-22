@@ -45,11 +45,17 @@ internal class ReceiverServer(
         fun left() = ((deadline - System.nanoTime()) / 1_000_000).coerceAtLeast(1)
         acceptor.awaitEnd(left())
         connections.forEach { it.awaitEnd(left()) }
-        pin.clear()
+        pin.clear() // Bis hierher konnte ein Sender noch eine neue anfordern.
         events.close()
     }
 
-    fun disconnectSender() = synchronized(sessionLock) {
+    /** Trennt den Sender und bricht eine offene Kopplung ab. */
+    fun disconnectSender() {
+        pin.clear()
+        endSession()
+    }
+
+    private fun endSession() = synchronized(sessionLock) {
         val current = session ?: return
         session = null
         current.end("vom Empfänger getrennt")
@@ -77,6 +83,8 @@ internal class ReceiverServer(
             current.end("neue Sitzung")
             if (current.owner !== owner) current.owner.close()
         }
+        // Eine PIN, auf die niemand mehr wartet, läge sonst bis zu zwei Minuten über dem Bild.
+        pin.clear()
         MirrorSession(owner, sender, keys, config, sinks, events, bufferNs).also {
             session = it
             it.start()
@@ -148,7 +156,11 @@ internal class ReceiverServer(
             } catch (e: IOException) {
                 if (!running) return
                 Log.w("Verbindung nicht angenommen", e)
-                Thread.sleep(200)
+                try {
+                    Thread.sleep(200)
+                } catch (e: InterruptedException) {
+                    return // stop() weckt den Thread.
+                }
             }
         }
     }

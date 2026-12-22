@@ -26,6 +26,7 @@ internal class DecoderSetup private constructor(
     private val level: Level,
     private val supportsLowLatency: Boolean,
     private val supportsAdaptive: Boolean,
+    val hardware: Boolean,
 ) {
     private enum class Level { FAST, STANDARD, PLAIN }
 
@@ -93,6 +94,7 @@ internal class DecoderSetup private constructor(
                             hasLowLatency(capabilities),
                             capabilities.isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_AdaptivePlayback) &&
                                 BAD_ADAPTIVE_PREFIXES.none { info.name.startsWith(it, ignoreCase = true) },
+                            isHardware(info),
                         )
                     }
                 }

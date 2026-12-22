@@ -71,12 +71,12 @@ internal class AudioOutput(val sampleRate: Int, val channels: Int) {
     fun nextPlayTimeNs(): Long {
         val now = System.nanoTime()
         if (now >= nextPollNs) {
-            hasTimestamp = track.getTimestamp(timestamp) && timestamp.framePosition in 1..writtenFrames &&
+            hasTimestamp = track.getTimestamp(timestamp) && timestamp.framePosition > 0 && pendingFrames() >= 0 &&
                 abs(timestamp.nanoTime - now) < MAX_TIMESTAMP_AGE_NS
             nextPollNs = now + if (hasTimestamp) POLL_NS else POLL_START_NS
         }
         return if (hasTimestamp) {
-            timestamp.nanoTime + framesToNs(writtenFrames - timestamp.framePosition)
+            timestamp.nanoTime + framesToNs(pendingFrames().toLong())
         } else {
             now + framesToNs(bufferedFrames().toLong())
         }
@@ -135,6 +135,9 @@ internal class AudioOutput(val sampleRate: Int, val channels: Int) {
 
     // Beide Zähler laufen als Int über, die Differenz stimmt trotzdem.
     private fun bufferedFrames(): Int = writtenFrames.toInt() - track.playbackHeadPosition
+
+    // Auch der Zeitstempel zählt nur mit 32 Bit und beginnt nach gut einem Tag wieder bei 0.
+    private fun pendingFrames(): Int = writtenFrames.toInt() - timestamp.framePosition.toInt()
 
     /** Überblendet vom letzten Sample, sonst knackt jeder Sprung. */
     private fun joinSmoothly(pcm: ShortArray, frames: Int) {
